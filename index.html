@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OKEAT · AI 온보딩 프로토타입</title>
+<style>
+@font-face{font-family:Pretendard;font-weight:400;src:url(fonts/Pretendard-Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Pretendard;font-weight:700;src:url(fonts/Pretendard-Bold.woff2) format('woff2');font-display:swap}
+:root{
+  --bg:#FFF5E9; --orange:#FF5F00; --mild:#FFD400; --severe:#FF5F00; --critical:#DE3C16;
+  --off:#EAF8FF; --lime:#B4E50D; --lime-soft:#F1FBC9; --blue200:#D8F5FF; --blue500:#97E5FF; --ai:#1A8FB8;
+  --purple:#9747FF; --g900:#0C0C0C; --g700:#4A4644; --g500:#8E8C8C; --g300:#CECCCC; --line:#EDE6DE; --white:#fff;
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Pretendard,system-ui,sans-serif;color:var(--g900);background:#EFE9E2;display:flex;align-items:center;justify-content:center;gap:56px;min-height:100vh;padding:24px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+
+/* desktop caption */
+.about{width:300px;font-size:14px;line-height:1.6;color:var(--g700)}
+.about h1{font-size:22px;line-height:1.35;color:var(--g900);margin-bottom:14px;font-weight:700}
+.about h1 em{font-style:normal;color:var(--orange)}
+.about .cmp{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:18px 0;padding:16px;border-radius:16px;background:#fff}
+.about .cmp b{font-weight:600;color:var(--g900)}
+.about .tip{font-size:12px;color:var(--g500)}
+@media (max-width:820px){.about{display:none} body{padding:0;background:var(--bg)}}
+
+/* phone */
+.phone{position:relative;width:402px;height:874px;background:var(--bg);border-radius:52px;overflow:hidden;box-shadow:0 0 0 10px #1b1b1b,0 30px 80px rgba(60,30,0,.25);flex:none}
+@media (max-width:820px){.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+.status svg{display:block}
+.top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:56px;padding:18px 20px 0;z-index:5}
+.top .back{width:24px;height:24px;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
+.top .back[hidden]{display:flex;opacity:0;pointer-events:none}
+.bars{position:absolute;left:20px;right:20px;top:54px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bars i{height:2px;background:var(--line);border-radius:2px;overflow:hidden;position:relative}
+.bars i::after{content:"";position:absolute;inset:0;background:var(--orange);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.bars i.on::after{transform:scaleX(1)}
+.top.hide .bars{opacity:0}
+
+.stage{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 56px) 0 0 0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:36px 40px 0;overflow:hidden;scrollbar-width:none}
+.screen.scroll{overflow-y:auto}
+.screen::-webkit-scrollbar{display:none}
+.screen>*{flex-shrink:0}
+.screen.enter{animation:enter .38s var(--ease) both}
+.screen.leave{animation:leave .24s ease-in both;pointer-events:none}
+.screen.enter.back{animation-name:enterBack}
+.screen.leave.back{animation-name:leaveBack}
+@keyframes enter{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes leave{to{opacity:0;transform:translateX(-20px)}}
+@keyframes enterBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes leaveBack{to{opacity:0;transform:translateX(20px)}}
+
+h2{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.2px}
+.sub{margin-top:8px;font-size:14px;line-height:1.5;color:var(--g500)}
+.hl{background:linear-gradient(transparent 55%,var(--blue500) 55%);padding:0 2px}
+.spacer{flex:1;min-height:16px}
+.foot{margin:0 -40px;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.screen.scroll .foot{position:sticky;bottom:0}
+.cta{width:100%;height:56px;border-radius:999px;background:var(--orange);color:#fff;font-weight:600;font-size:17px;transition:transform .15s,background .2s,color .2s}
+.cta:active{transform:scale(.98)}
+.cta:disabled{background:#EFE5DA;color:#B6AA9E;cursor:default}
+.ghost{display:block;margin:10px auto 0;font-size:14px;color:var(--g500);padding:6px 10px}
+
+/* method */
+.methods{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+.method{position:relative;display:flex;gap:14px;align-items:center;text-align:left;padding:18px;border-radius:20px;background:#fff;border:1.5px solid transparent;transition:transform .15s,border-color .2s}
+.method:active{transform:scale(.985)}
+.method .ic{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:26px;background:var(--blue200)}
+.method.manual .ic{background:#F5EFE8}
+.method b{display:block;font-size:17px;font-weight:600}
+.method span{display:block;margin-top:3px;font-size:13px;color:var(--g500);line-height:1.45}
+.tag-ai{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--ai);background:var(--blue200);border:1.2px dashed var(--ai);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.uses{margin-top:22px;padding:16px;border-radius:16px;background:rgba(255,255,255,.6);font-size:13px;color:var(--g700);line-height:1.5}
+.uses .row{display:flex;gap:10px;align-items:center}
+.uses .row+.row{margin-top:8px}
+.uses svg{flex:none}
+
+/* talk */
+.talkbox{margin-top:20px;position:relative;border-radius:20px;background:#fff;padding:18px 18px 64px;min-height:180px;border:1.5px solid transparent;transition:border-color .2s}
+.talkbox:focus-within{border-color:var(--blue500)}
+.talkbox textarea{width:100%;min-height:96px;border:0;outline:0;resize:none;font-size:18px;line-height:1.5;background:transparent}
+.talkbox textarea::placeholder{color:var(--g300)}
+.mic{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;background:var(--orange);display:grid;place-items:center;transition:transform .2s var(--spring)}
+.mic.on{transform:scale(1.08);background:var(--critical)}
+.mic.on::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--orange);animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.35)}}
+.wave{position:absolute;left:18px;bottom:24px;display:flex;gap:3px;align-items:center;height:24px;opacity:0;transition:opacity .2s}
+.wave.on{opacity:1}
+.wave i{width:3px;border-radius:2px;background:var(--orange);height:6px;animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+@keyframes wv{50%{height:22px}}
+.examples{margin-top:18px}
+.examples p{font-size:12px;color:var(--g500);margin-bottom:8px}
+.ex{display:inline-block;margin:0 6px 8px 0;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.7);font-size:13px;color:var(--g700);text-align:left}
+
+/* analyzing overlay */
+.analyze{position:absolute;inset:0;background:rgba(255,245,233,.92);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:9;animation:fade .2s both}
+@keyframes fade{from{opacity:0}}
+.analyze p{font-size:16px;font-weight:500}
+.orbit{position:relative;width:120px;height:120px}
+.orbit svg{position:absolute;width:44px;height:44px;animation:orb 1.6s var(--ease) infinite}
+.orbit svg:nth-child(1){left:38px;top:0}
+.orbit svg:nth-child(2){left:0;top:66px;animation-delay:.2s}
+.orbit svg:nth-child(3){left:76px;top:66px;animation-delay:.4s}
+@keyframes orb{0%,100%{transform:scale(.75) rotate(0)}50%{transform:scale(1) rotate(45deg)}}
+.found{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:300px;min-height:34px}
+.found span{padding:6px 12px;border-radius:999px;background:var(--blue200);border:1.2px dashed var(--ai);font-size:13px;color:var(--ai);font-weight:600;animation:pop .35s var(--spring) both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+
+/* scan */
+.screen>.viewfinder{flex:1 1 auto;min-height:220px;max-height:400px}
+.viewfinder{margin-top:20px;position:relative;border-radius:24px;overflow:hidden;background:#2a2622;aspect-ratio:3/3.6;display:grid;place-items:center}
+.doc{width:78%;background:#fff;border-radius:6px;padding:16px 14px;font-size:11px;line-height:1.5;color:#333;transform:rotate(-2deg);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.doc h4{font-size:12.5px;margin-bottom:2px}
+.doc .meta{color:#888;font-size:10px;margin-bottom:10px}
+.doc table{width:100%;border-collapse:collapse}
+.doc td,.doc th{border-bottom:1px solid #eee;padding:5px 2px;text-align:left;font-weight:400}
+.doc th{color:#888;font-size:10px}
+.doc td:last-child,.doc th:last-child{text-align:right}
+.corners{position:absolute;inset:18px;pointer-events:none}
+.corners i{position:absolute;width:28px;height:28px;border-color:#fff;border-style:solid;border-width:0}
+.corners i:nth-child(1){left:0;top:0;border-left-width:3px;border-top-width:3px;border-top-left-radius:10px}
+.corners i:nth-child(2){right:0;top:0;border-right-width:3px;border-top-width:3px;border-top-right-radius:10px}
+.corners i:nth-child(3){left:0;bottom:0;border-left-width:3px;border-bottom-width:3px;border-bottom-left-radius:10px}
+.corners i:nth-child(4){right:0;bottom:0;border-right-width:3px;border-bottom-width:3px;border-bottom-right-radius:10px}
+.scanline{position:absolute;left:8%;right:8%;height:3px;border-radius:3px;background:var(--lime);box-shadow:0 0 18px 4px rgba(180,229,13,.7);top:10%;opacity:0}
+.scanning .scanline{opacity:1;animation:scan 1.3s ease-in-out 2 alternate}
+@keyframes scan{to{top:88%}}
+.shutter{margin:18px auto 0;width:68px;height:68px;border-radius:50%;border:4px solid var(--orange);display:grid;place-items:center}
+.shutter i{width:52px;height:52px;border-radius:50%;background:var(--orange);transition:transform .15s}
+.shutter:active i{transform:scale(.9)}
+.hint{text-align:center;margin-top:10px;font-size:12px;color:var(--g500)}
+
+/* confirm */
+.cards{margin-top:22px;display:flex;flex-direction:column;gap:12px}
+.card{position:relative;background:#fff;border-radius:20px;padding:16px 16px 14px;animation:cardIn .45s var(--spring) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.card::before{content:"";position:absolute;inset:0;border-radius:20px;border:1.6px dashed var(--ai);opacity:1;transition:opacity .35s;pointer-events:none}
+.card.ok::before{opacity:0}
+.card.manualpick::before{border-style:solid;border-color:var(--line)}
+.card .head{display:flex;align-items:center;gap:10px}
+.badge{width:40px;height:40px;flex:none;position:relative;display:grid;place-items:center;font-size:20px}
+.badge svg{position:absolute;inset:0}
+.badge span{position:relative}
+.card .name{font-size:17px;font-weight:600}
+.card .cat{font-size:12px;color:var(--g500);margin-top:1px}
+.state{margin-left:auto;font-size:11px;font-weight:600;border-radius:999px;padding:4px 9px;display:inline-flex;gap:3px;align-items:center;white-space:nowrap;transition:all .3s}
+.state.ai{color:var(--ai);background:var(--blue200);border:1.2px dashed var(--ai)}
+.state.need{color:var(--g700);background:#F5EFE8}
+.state.ok{color:#fff;background:var(--g900);animation:pop .35s var(--spring)}
+.morph{width:30px;height:30px;flex:none}
+.morph path{transition:fill .35s}
+.evid{margin:12px 0 2px;font-size:12.5px;line-height:1.5;color:var(--g700);background:#FBF8F5;border-radius:10px;padding:8px 10px}
+.evid mark{background:linear-gradient(transparent 55%,var(--blue500) 55%);color:inherit;font-weight:600}
+.evid.warn{background:#FFF8E0}
+.sev{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px;margin-top:12px;align-items:end}
+.sv{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--g700);padding:4px 0;border-radius:12px;position:relative}
+.sv svg{width:44px;height:44px;transition:transform .35s var(--spring)}
+.sv svg path{fill:var(--off);transition:fill .3s}
+.sv.sug svg path{stroke:var(--ai);stroke-width:1.6;stroke-dasharray:4 3}
+.sv.sug::after{content:"AI 추천";position:absolute;top:-10px;font-size:9.5px;font-weight:700;color:var(--ai)}
+.sv.sel svg{transform:scale(1.12)}
+.sv.sel[data-s=mild] svg path{fill:var(--mild)}
+.sv.sel[data-s=severe] svg path{fill:var(--severe)}
+.sv.sel[data-s=critical] svg path{fill:var(--critical)}
+.sv.sel svg path{stroke:none}
+.sv.sel b{font-weight:700;color:var(--g900)}
+.unsure{font-size:12px;color:var(--g500);padding:8px 8px;border-radius:10px;border:1px solid var(--line);align-self:center;white-space:nowrap}
+.unsure.sel{background:var(--g900);color:#fff;border-color:var(--g900)}
+.sevnote{font-size:11.5px;color:var(--g500);margin-top:8px;line-height:1.45;min-height:0}
+.rm{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--g300)}
+.add{margin-top:12px;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.6);border-radius:16px;padding:6px 6px 6px 16px}
+.add input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;height:40px}
+.add button{flex:none;white-space:nowrap;height:40px;padding:0 16px;border-radius:12px;background:#fff;font-size:14px;font-weight:600}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugg button{padding:6px 10px;border-radius:999px;background:#fff;font-size:13px}
+.excluded{margin-top:12px;font-size:12px;color:var(--g500);line-height:1.5;padding:10px 12px;border-radius:12px;border:1px dashed var(--g300)}
+
+
+/* confirm pager */
+.strip{margin:18px -40px 0;padding:2px 40px 4px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.sc{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 8px;border-radius:999px;background:#fff;font-size:14px;font-weight:500;border:1.4px solid transparent;transition:border-color .2s,background .2s}
+.sc .mini{width:20px;height:20px;display:grid;place-items:center}
+.sc .mini svg{width:20px;height:20px}
+.sc.ai{border-style:dashed;border-color:var(--ai)}
+.sc.cur{border-color:var(--g900);border-style:solid}
+.sc.ok{background:#fff}
+.pager{margin-top:14px;position:relative}
+.pager .card{animation:none}
+.pager .card.in{animation:slideIn .34s var(--ease) both}
+.pager .card.in.prev{animation-name:slideInPrev}
+@keyframes slideIn{from{opacity:0;transform:translateX(36px)}}
+@keyframes slideInPrev{from{opacity:0;transform:translateX(-36px)}}
+.pager .count{position:absolute;right:16px;top:-26px;font-size:12px;color:var(--g500)}
+.sugg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.sugg button{flex:none}
+/* manual — 원본 Onboarding-3 레이아웃 (allergen-drop / select-* 컴포넌트) + 검색창 */
+.next{position:absolute;right:20px;top:21px;display:none;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--g900)}
+.next.show{display:flex}
+.next:disabled{color:#C9C3BD}
+.m-help{margin-top:6px;font-size:12px;font-weight:300;color:#999;line-height:1.3}
+.m-search{margin-top:16px;height:50px;border-radius:999px;border:1px solid #CECCCC;background:#fff;display:flex;align-items:center;padding:0 16px 0 22px;gap:8px}
+.m-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px}
+.m-search input::placeholder{color:#CECCCC}
+.m-search .x{width:20px;height:20px;border-radius:50%;background:#E6E6E6;color:#fff;font-size:12px;display:none;place-items:center}
+.m-search.has .x{display:grid}
+.m-list{margin-top:16px;display:flex;flex-direction:column;gap:8px;padding-bottom:150px}
+.drop{border-radius:12px;background:#fff;overflow:hidden;transition:background .3s var(--ease),box-shadow .35s var(--ease)}
+.drop.on{background:#FFEED9}
+.drop.open{box-shadow:0 8px 22px rgba(255,95,0,.10)}
+.drop .hd{width:100%;height:60px;padding:14px 29px;display:flex;align-items:center;gap:12px;text-align:left}
+.drop .ico{width:33px;height:32px;flex:none;position:relative;display:grid;place-items:center;font-size:16px;transition:transform .15s}
+.drop .hd:active .ico{transform:scale(.9)}
+.drop.pop .ico{animation:icoPop .55s var(--spring)}
+@keyframes icoPop{40%{transform:scale(1.22) rotate(-10deg)}70%{transform:scale(.96) rotate(4deg)}}
+.drop .ico img{position:relative;display:block}
+.drop .ico svg{position:absolute;inset:0;width:33px;height:32px}
+.drop .ico span{position:relative}
+.drop .nm{font-size:18px;font-weight:500;line-height:1.3;flex:1}
+.drop .cnt{font-size:12px;color:var(--orange);font-weight:600}
+.drop .chev{width:24px;height:24px;flex:none;transition:transform .45s var(--spring)}
+.drop.open .chev{transform:rotate(-90deg)}
+.drop .bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s var(--ease)}
+.drop.open .bd{grid-template-rows:1fr}
+.drop .bd>div{overflow:hidden}
+.drop .it{position:relative;overflow:hidden;display:block;width:100%;height:40px;margin-top:-1px;border:1px solid #E6E6E6;border-left:0;border-right:0;background:#fff;font-size:16px;text-align:center;transition:opacity .15s}
+.drop .it::before{content:"";position:absolute;inset:0;background:#FFEED9;opacity:0;transition:opacity .26s ease}
+.drop .it.on::before{opacity:1}
+.drop.cascade .it::before{transition-duration:.3s;transition-delay:calc(var(--i)*45ms)}
+.drop .it.swap>span{animation:swap .32s var(--ease)}
+@keyframes swap{from{opacity:0;transform:translateY(6px)}}
+.drop .it>span{position:relative}
+.drop .it:active>span{display:inline-block;transform:scale(.94)}
+.drop.opening .it{animation:itIn .4s var(--ease) both;animation-delay:calc(var(--i)*32ms + 60ms)}
+.drop.opening .it::before{transition-delay:calc(var(--i)*45ms + 180ms)}
+@keyframes itIn{from{opacity:0;transform:translateY(-10px)}}
+.drop.closing .it{opacity:0}
+.drop .it mark{background:none;color:var(--orange);font-weight:600}
+.m-blur{position:absolute;left:0;right:0;bottom:0;height:143px;pointer-events:none;background:linear-gradient(rgba(255,255,255,0),#fff);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%);z-index:4}
+.m-empty{text-align:center;font-size:14px;color:var(--g500);padding:30px 0}
+
+/* legacy */
+.search{margin-top:22px;display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:16px;background:#fff}
+.search input{flex:1;border:0;outline:0;font-size:16px;background:transparent}
+.cats{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.catrow{background:#fff;border-radius:16px;padding:14px 16px}
+.catrow .t{font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.catrow .t small{font-weight:500;font-size:12px;color:var(--g500)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;background:#fff;transition:all .2s}
+.chip.on{background:#FFEDE1;border-color:var(--orange);color:var(--orange);font-weight:600}
+
+/* guardian */
+.field{margin-top:18px}
+.field label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
+.field input{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 16px;font-size:16px;outline:0;transition:border-color .2s}
+.field input:focus{border-color:var(--orange)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:64px;height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;transition:all .2s}
+.seg button.on{border-color:var(--orange);background:#FFEDE1;color:var(--orange);font-weight:600}
+.opt{font-size:12px;color:var(--g500);font-weight:400;margin-left:4px}
+.note{margin-top:16px;display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--g700);background:#fff;border-radius:14px;padding:12px}
+.note svg{flex:none;margin-top:1px}
+.sent{position:absolute;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;animation:fade .25s both}
+.sent .plane{font-size:56px;animation:fly 1s var(--ease) both}
+@keyframes fly{from{transform:translate(-60px,40px) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+.sent b{font-size:20px;font-weight:600}
+.sent p{font-size:14px;color:var(--g500);line-height:1.5}
+
+/* done */
+.done{align-items:center;text-align:center;padding-top:8px}
+.logo{width:250px;height:175px}
+.logo .blob{transform-origin:125px 88px;animation:blob .7s var(--spring) both}
+@keyframes blob{from{transform:scale(0) rotate(-40deg)}}
+.logo .L{opacity:0;animation:ltr .35s var(--spring) both}
+@keyframes ltr{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.done h2{margin-top:8px;opacity:0;animation:ltr .5s var(--ease) 1.6s both}
+.done .sub{opacity:0;animation:ltr .5s var(--ease) 1.75s both}
+.summary{margin-top:20px;width:100%;background:#fff;border-radius:20px;padding:16px;text-align:left;opacity:0;animation:ltr .5s var(--ease) 1.9s both}
+.summary .r{display:flex;align-items:center;gap:10px;padding:6px 0}
+.summary .r+.r{border-top:1px solid #F5EFE8}
+.summary svg{width:22px;height:22px;flex:none}
+.summary .lv{margin-left:auto;font-size:12px;color:var(--g500)}
+.summary .lv0{font-size:13px;font-weight:600;flex:none;width:30px}
+.summary .nms{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.summary .g{font-size:12.5px;color:var(--g700);padding-top:10px;margin-top:4px;border-top:1px solid #F5EFE8}
+.restart{font-size:13px;color:var(--g500);margin-top:8px}
+
+/* 작은 화면(iPhone SE 등)에서도 스크롤 없이 */
+@media (max-height:760px){
+  .screen{padding-top:18px}
+  h2{font-size:21px}
+  .sub{font-size:13px;margin-top:6px}
+  .methods{margin-top:16px;gap:8px}
+  .method{padding:12px 14px;border-radius:16px}
+  .method .ic{width:42px;height:42px;font-size:21px;border-radius:12px}
+  .method span{font-size:12px}
+  .uses{margin-top:12px;padding:10px 12px;font-size:12px}
+  .uses .row+.row{display:none}
+  .talkbox{min-height:130px;padding-bottom:58px}
+  .talkbox textarea{min-height:60px;font-size:16px}
+  .examples{margin-top:10px}
+  .ex:nth-of-type(3){display:none}
+  .field{margin-top:10px}
+  .field label{font-size:14px;margin-bottom:6px}
+  .field input{height:44px}
+  .seg button{height:40px}
+  .note{margin-top:10px;padding:10px}
+  .foot{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+  .cta{height:52px}
+  .ghost{margin-top:4px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--g900);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;white-space:nowrap;z-index:20;animation:toast 2.2s var(--ease) both}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}12%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+</style>
+</head>
+<body>
+<aside class="about">
+  <h1>OKEAT 온보딩<br><em>AI로 다시 설계하기</em></h1>
+  <p>알러지 정보는 생명과 직결돼 줄일 수 없는 입력입니다. 입력을 없애는 대신, 말하거나 찍으면 AI가 초안을 채우고 사용자가 확정하도록 바꿨습니다.</p>
+  <div class="cmp">
+    <span>Before</span><b>입력 5화면 · 보호자 즉시 인증 필수</b>
+    <span>After</span><b>입력 3화면 · 보호자는 선택, 동의 링크</b>
+  </div>
+  <p><span class="tag-ai" style="margin:0">✦ AI 제안</span> 점선은 AI가 추정한 항목, 확인하면 실선과 <b style="color:#0C0C0C">✓ 확인함</b>으로 바뀝니다. 확인하지 않은 항목은 저장되지 않습니다.</p>
+  <p class="tip" style="margin-top:14px">예시 문장을 누르거나 직접 입력해 보세요. AI 분석은 프로토타입용 규칙 기반 추정으로 동작합니다.</p>
+  <p style="margin-top:10px"><a href="app.html#2072:9136" style="color:#FF5F00;font-weight:600;font-size:13px">메인 · 알러겐 스캔 · 함께주문 보기 →</a></p>
+</aside>
+
+<div class="phone" id="phone">
+  <div class="top" id="top">
+    <button class="back" id="back" aria-label="뒤로"><svg width="10" height="18" viewBox="0 0 10 18"><path d="M9 1 1 9l8 8" stroke="#0C0C0C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="bars"><i></i><i></i><i></i></div>
+    <button class="next" id="next">다음 <svg width="10" height="12" viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+
+<script src="flubber.min.js"></script>
+<script>
+/* ---------- brand shapes (exported from Figma) ---------- */
+const P = {
+  mild:"M23.4418 5.77797C27.1903 2.47544 32.8097 2.47544 36.5582 5.77797C38.2085 7.23192 40.2952 8.09624 42.4902 8.23508C47.476 8.55043 51.4496 12.524 51.7649 17.5098C51.9038 19.7048 52.7681 21.7915 54.222 23.4418C57.5246 27.1903 57.5246 32.8097 54.222 36.5582C52.7681 38.2085 51.9038 40.2952 51.7649 42.4902C51.4496 47.476 47.476 51.4496 42.4902 51.7649C40.2952 51.9038 38.2085 52.7681 36.5582 54.222C32.8097 57.5246 27.1903 57.5246 23.4418 54.222C21.7915 52.7681 19.7048 51.9038 17.5098 51.7649C12.524 51.4496 8.55042 47.476 8.23508 42.4902C8.09624 40.2952 7.23192 38.2085 5.77797 36.5582C2.47544 32.8097 2.47544 27.1903 5.77797 23.4418C7.23192 21.7915 8.09624 19.7048 8.23508 17.5098C8.55042 12.524 12.524 8.55042 17.5098 8.23508C19.7048 8.09624 21.7915 7.23192 23.4418 5.77797Z",
+  severe:"M26.4526 6.80861C27.9474 3.9396 32.0526 3.9396 33.5474 6.80861L35.373 10.3125C36.2694 12.0331 38.2713 12.8623 40.1219 12.2796L43.8904 11.0928C46.9761 10.1211 49.8789 13.0239 48.9072 16.1096L47.7204 19.8781C47.1377 21.7287 47.9669 23.7306 49.6875 24.627L53.1914 26.4526C56.0604 27.9474 56.0604 32.0526 53.1914 33.5474L49.6875 35.373C47.9669 36.2694 47.1377 38.2713 47.7204 40.1219L48.9072 43.8904C49.8789 46.9761 46.9761 49.8789 43.8904 48.9072L40.1219 47.7204C38.2713 47.1377 36.2694 47.9669 35.373 49.6875L33.5474 53.1914C32.0526 56.0604 27.9474 56.0604 26.4526 53.1914L24.627 49.6875C23.7306 47.9669 21.7287 47.1377 19.8781 47.7204L16.1096 48.9072C13.0239 49.8789 10.1211 46.9761 11.0928 43.8904L12.2796 40.1219C12.8623 38.2713 12.0331 36.2694 10.3125 35.373L6.80861 33.5474C3.9396 32.0526 3.9396 27.9474 6.80861 26.4526L10.3125 24.627C12.0331 23.7306 12.8623 21.7287 12.2796 19.8781L11.0928 16.1096C10.1211 13.0239 13.0239 10.1211 16.1096 11.0928L19.8781 12.2796C21.7287 12.8623 23.7306 12.0331 24.627 10.3125L26.4526 6.80861Z",
+  critical:"M29.1029 1.82091C29.4695 1.07681 30.5305 1.07681 30.8971 1.82091L36.3627 12.9154C36.5846 13.3659 37.1061 13.5819 37.5815 13.4203L49.2913 9.44006C50.0767 9.17311 50.8269 9.92332 50.5599 10.7087L46.5797 22.4185C46.4181 22.8939 46.6341 23.4154 47.0846 23.6373L58.1791 29.1029C58.9232 29.4695 58.9232 30.5305 58.1791 30.8971L47.0846 36.3627C46.6341 36.5846 46.4181 37.1061 46.5797 37.5815L50.5599 49.2913C50.8269 50.0767 50.0767 50.8269 49.2913 50.5599L37.5815 46.5797C37.1061 46.4181 36.5846 46.6341 36.3627 47.0846L30.8971 58.1791C30.5305 58.9232 29.4695 58.9232 29.1029 58.1791L23.6373 47.0846C23.4154 46.6341 22.8939 46.4181 22.4185 46.5797L10.7087 50.5599C9.92332 50.8269 9.17311 50.0767 9.44006 49.2913L13.4203 37.5815C13.5819 37.1061 13.3659 36.5846 12.9154 36.3627L1.82091 30.8971C1.07681 30.5305 1.07681 29.4695 1.82091 29.1029L12.9154 23.6373C13.3659 23.4154 13.5819 22.8939 13.4203 22.4185L9.44006 10.7087C9.17311 9.92332 9.92332 9.17311 10.7087 9.44006L22.4185 13.4203C22.8939 13.5819 23.4154 13.3659 23.6373 12.9154L29.1029 1.82091Z"
+};
+const COL = {mild:'#FFD400',severe:'#FF5F00',critical:'#DE3C16',none:'#EAF8FF'};
+const LABEL = {mild:'경증',severe:'중증',critical:'위중'};
+const DESC = {mild:'가려움·두드러기 정도',severe:'붓기·구토 등 몸이 힘든 반응',critical:'호흡곤란·아나필락시스 위험'};
+const shape = (k, fill, extra='') => `<svg viewBox="0 0 60 60" ${extra}><path d="${P[k]}" fill="${fill||COL[k]}"/></svg>`;
+
+/* ---------- allergen dictionary ---------- */
+const D = [
+ ['갑각류',[['새우','🦐'],['게','🦀',['꽃게','대게','킹크랩']],['랍스터','🦞',['가재']]]],
+ ['견과류',[['땅콩','🥜'],['호두','🌰'],['아몬드','🌰'],['잣','🌰'],['캐슈넛','🌰'],['피스타치오','🌰'],['헤이즐넛','🌰']]],
+ ['생선류',[['고등어','🐟'],['임연수','🐟'],['연어','🐟'],['참치','🐟'],['대구','🐟'],['멸치','🐟'],['갈치','🐟']]],
+ ['연체·조개류',[['오징어','🦑'],['문어','🐙'],['조개','🐚',['바지락','홍합']],['굴','🦪'],['전복','🐚']]],
+ ['과일류',[['복숭아','🍑'],['망고','🥭'],['키위','🥝'],['사과','🍎'],['토마토','🍅'],['바나나','🍌'],['딸기','🍓']]],
+ ['곡류',[['밀','🌾',['밀가루','글루텐']],['메밀','🌾']]],
+ ['콩류',[['대두','🫘',['콩']]]],
+ ['우유·유제품',[['우유','🥛',['유제품','치즈','버터','생크림']]]],
+ ['난류',[['계란','🥚',['달걀','난류']]]],
+ ['육류',[['돼지고기','🐖'],['소고기','🐄'],['닭고기','🐔']]],
+];
+const ITEMS = []; D.forEach(([cat,list])=>list.forEach(([name,e,syn])=>ITEMS.push({name,cat,e,syn:[name,...(syn||[])]})));
+const findItem = n => ITEMS.find(i=>i.name===n);
+/* 프로토타입 기준 알러지 (메인 화면과 동일) */
+const TARGET = {'고등어':'mild','임연수':'severe','망고':'critical'};
+const PART = '(?=(이랑|랑|하고|와|과|은|는|이|가|도|을|를|만|에|이나|나|,|\\.|\\s|$))';
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function itemRegex(word){ return word.length===1 ? new RegExp('(^|[\\s,·.])'+esc(word)+PART) : new RegExp(esc(word)); }
+const CUES = {
+  critical:['숨','호흡','아나필락시스','쇼크','응급실','에피펜','목이 붓','목이 부','기절','의식','쓰러'],
+  severe:['부어','붓','구토','토해','토하','토를','설사','심하','심해','입원','배가 아'],
+  mild:['가려','간지','두드러기','따끔','살짝','약간','조금','빨개','발진'],
+};
+const NEG = ['괜찮','문제없','상관없','먹어도 돼','먹을 수 있'];
+const RANK = {mild:1,severe:2,critical:3};
+
+function analyze(text){
+  // 문장 → 절 단위로 쪼개기 (쉼표, 연결어미 '-는데/-고' 포함)
+  const clauses = text.split(/[.!?\n,]|그리고|그런데|근데|(?<=[은는]데)\s*|(?<=[가-힣]고)\s+/).map(s=>(s||'').trim()).filter(Boolean);
+  const found = new Map(); let prev = [];
+  clauses.forEach(cl=>{
+    const here = [];
+    ITEMS.forEach(it=>{ if(it.syn.some(w=>itemRegex(w).test(cl))) here.push(it); });
+    const neg = NEG.some(n=>cl.includes(n));
+    let sev=null, cue=null;
+    for (const k of ['critical','severe','mild']) { const c = CUES[k].find(w=>cl.includes(w)); if(c){sev=k;cue=c;break;} }
+    const targets = here.length ? here : (sev ? prev : []);
+    targets.forEach(it=>{
+      if (neg && here.length) { found.set(it.name,{...(found.get(it.name)||{}),it,excluded:cl}); return; }
+      const cur = found.get(it.name) || {it, aiSev:null, evid:cl, cue:null};
+      if (sev && (!cur.aiSev || RANK[sev]>RANK[cur.aiSev])) { cur.aiSev=sev; cur.evid=cl; cur.cue=cue; }
+      found.set(it.name, cur);
+    });
+    if (here.length) prev = here;
+  });
+  const items=[], excluded=[];
+  found.forEach(v=> v.excluded && !v.aiSev ? excluded.push(v) : items.push(v));
+  const pos = v => Math.min(...v.it.syn.map(w=>{const i=text.indexOf(w);return i<0?1e9:i;}));
+  items.sort((a,b)=>pos(a)-pos(b));
+  return {items, excluded};
+}
+
+/* ---------- state ---------- */
+const S = { cur:null, step:'ask', hist:[], items:[], excluded:[], text:'', g:{name:'',phone:'',rel:'',via:['문자','전화']}, gSent:false };
+const stage = document.getElementById('stage');
+const bars = [...document.querySelectorAll('.bars i')];
+const backBtn = document.getElementById('back');
+const nextBtn = document.getElementById('next');
+const STEP_NO = {ask:1,method:1,talk:1,scan:1,manual:1,confirm:2,guardian:3,done:3};
+let uid = 0;
+const mk = (it, src, extra={}) => ({id:++uid, name:it.name, cat:it.cat, e:it.e, src, aiSev:null, sev:null, unsure:false, ok:false, ...extra});
+
+function go(step, dir='fwd'){
+  if (dir==='fwd') S.hist.push(S.step); S.step = step; render(dir);
+}
+backBtn.onclick = () => { if (S.hist.length) { S.step = S.hist.pop(); render('back'); } };
+
+function render(dir='fwd'){
+  stage.querySelectorAll('.m-blur').forEach(b=>b.remove());
+  const old = stage.querySelector('.screen:not(.leave)');
+  if (old){ old.classList.add('leave'); if(dir==='back') old.classList.add('back'); setTimeout(()=>old.remove(),260); }
+  const el = document.createElement('div'); el.className='screen enter'+(dir==='back'?' back':'')+(S.step==='manual'?' scroll':'');
+  el.innerHTML = VIEWS[S.step](); stage.appendChild(el);
+  bars.forEach((b,i)=>b.classList.toggle('on', i < STEP_NO[S.step]));
+  document.getElementById('top').classList.toggle('hide', S.step==='done');
+  backBtn.hidden = S.step==='ask' || S.step==='done';
+  nextBtn.classList.toggle('show', S.step==='manual'); nextBtn.onclick=null;
+  (BIND[S.step]||(()=>{}))(el);
+}
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.getElementById('phone').appendChild(t); setTimeout(()=>t.remove(),2300); }
+
+/* ---------- views ---------- */
+const VIEWS = {
+method:()=>`
+  <h2>안전한 한 끼를 위해<br>알러지를 알려주세요</h2>
+  <p class="sub">편한 방법을 고르세요. 어떤 방법이든 저장 전에 직접 확인해요.</p>
+  <div class="methods">
+    <button class="method" data-go="talk"><div class="ic">🎙️</div><div><b>말로 알려주기<span class="tag-ai" style="display:inline-flex;margin-top:0">✦ AI</span></b><span>"새우랑 땅콩 있어요"처럼<br>평소 말하듯 알려주세요</span></div></button>
+    <button class="method" data-go="scan"><div class="ic">📄</div><div><b>검사 결과지·진단서 찍기<span class="tag-ai" style="display:inline-flex;margin-top:0">✦ AI</span></b><span>병원에서 받은 알러지 검사지를<br>찍으면 항목을 읽어와요</span></div></button>
+    <button class="method manual" data-go="manual"><div class="ic">☑️</div><div><b>목록에서 직접 고르기</b><span>분류별로 하나씩 선택해요</span></div></button>
+  </div>
+  <div class="uses">
+    <div class="row">${shape('critical','#DE3C16','width="18" height="18"')} 입력한 알러지는 메뉴 경고, 세이프맵 핀, SOS에 쓰여요</div>
+    <div class="row">${shape('mild','#FFD400','width="18" height="18"')} 언제든 마이페이지에서 고칠 수 있어요</div>
+  </div>
+  <div class="spacer"></div>`,
+
+ask:()=>`
+  <h2>혹시 가지고 계신<br><span class="hl">식품 알러지</span>가 있나요?</h2>
+  <p class="sub">알러지가 있다면 먼저 알려주세요.<br>메뉴 경고와 안전한 가게 추천에 쓰여요.</p>
+  <div class="methods">
+    <button class="method" data-ans="yes"><div class="ic">${shape('critical','#DE3C16','width="30" height="30"')}</div><div><b>네, 알러지가 있어요</b><span>어떤 알러지인지 알려주세요</span></div></button>
+    <button class="method manual" data-ans="no"><div class="ic">🙂</div><div><b>아니요, 없어요</b><span>바로 OKEAT 둘러보기로 넘어가요</span></div></button>
+  </div>
+  <div class="uses">
+    <div class="row">${shape('mild','#FFD400','width="18" height="18"')} 알러지가 없어도 함께주문에 참여할 수 있어요</div>
+  </div>
+  <div class="spacer"></div>`,
+
+talk:()=>`
+  <h2>알러지를 <span class="hl">말로</span> 알려주세요</h2>
+  <p class="sub">어떤 음식에, 어떤 반응이 있는지 함께 말하면<br>심각도까지 추정해 드려요.</p>
+  <div class="talkbox">
+    <textarea id="tx" placeholder="예) 새우랑 땅콩 있어요. 땅콩은 먹으면 숨이 막혀요">${S.text}</textarea>
+    <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="mic" id="mic" aria-label="음성으로 입력"><svg width="18" height="24" viewBox="0 0 18 24"><rect x="5" y="1" width="8" height="14" rx="4" fill="#fff"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="examples"><p>이렇게 말해볼 수 있어요</p>
+    <button class="ex">망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요</button>
+    <button class="ex">우유 마시면 두드러기가 나고, 복숭아는 입술이 부어요</button>
+    <button class="ex">고등어랑 게 알러지 있는데 게는 살짝 가려운 정도예요</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="foot"><button class="cta" id="go" disabled>AI로 분석하기</button></div>`,
+
+scan:()=>`
+  <h2>검사 결과지를 찍어주세요</h2>
+  <p class="sub">알러지 검사지·진단서의 항목을 읽어와요.<br>식품이 아닌 항목은 자동으로 빼요.</p>
+  <div class="viewfinder" id="vf">
+    <div class="doc">
+      <h4>식품 알레르기 특이 IgE 검사</h4>
+      <div class="meta">○○내과의원 · 2026.10.12 · 김○○</div>
+      <table><tr><th>항목</th><th>결과(Class)</th></tr>
+      <tr><td>망고 (Mango)</td><td>4</td></tr><tr><td>임연수 (Atka mackerel)</td><td>3</td></tr>
+      <tr><td>고등어 (Mackerel)</td><td>1</td></tr><tr><td>집먼지진드기 (D.farinae)</td><td>3</td></tr>
+      <tr><td>달걀흰자 (Egg white)</td><td>0</td></tr></table>
+    </div>
+    <div class="corners"><i></i><i></i><i></i><i></i></div><div class="scanline"></div>
+  </div>
+  <button class="shutter" id="shot" aria-label="촬영"><i></i></button>
+  <p class="hint">프로토타입에서는 예시 검사지로 촬영돼요</p>
+  <div class="spacer"></div>`,
+
+manual:()=>`
+  <h2>현재 보유하고 계신 알러지를<br>전부 체크해주세요.</h2>
+  <p class="m-help">카테고리를 누르면 하위 항목을 고를 수 있어요.</p>
+  <div class="m-search" id="msearch"><input id="q" placeholder="알러지 검색 (예: 고등어, 망고)"><button class="x" id="qx" aria-label="지우기">✕</button>
+    <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="9.5" cy="9.5" r="7.5" stroke="#0C0C0C" stroke-width="2.2" fill="none"/><path d="m15 15 5 5" stroke="#0C0C0C" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+  <div class="m-list" id="mlist">${dropRows('')}</div>`,
+
+confirm:()=>{
+  const pending = S.items.filter(i=>!i.ok).length;
+  const fromAI = S.items.some(i=>i.src!=='manual');
+  return `
+  <h2>${fromAI?'AI가 찾은 알러지예요':'심각도를 골라주세요'}</h2>
+  <p class="sub">${fromAI?'점선 항목은 아직 저장되지 않았어요.<br>심각도를 고르면 확인돼요.':'심각도는 메뉴 경고와 SOS 기준이 돼요.'}</p>
+  <div class="strip" id="strip"></div>
+  <div class="pager" id="pager"></div>
+  ${S.excluded.length?`<div class="excluded">${S.excluded.map(x=>`<b>${x.it.name}</b>`).join(', ')}은(는) ${S.excluded[0].why||'괜찮다고 하셔서'} 뺐어요.</div>`:''}
+  <div class="add"><input id="addq" placeholder="빠진 알러지 추가하기"><button id="addb">추가</button></div>
+  <div class="sugg" id="sugg"></div>
+  <div class="spacer"></div>
+  <div class="foot"><button class="cta" id="go" ${pending||!S.items.length?'disabled':''}>${pending?`${pending}개 더 확인해주세요`:'확인 완료'}</button></div>`;
+},
+
+guardian:()=>{
+  const crit = S.items.some(i=>i.sev==='critical');
+  return `
+  <h2>응급 시 연락할 분이 있나요?<span class="opt">선택</span></h2>
+  <p class="sub">보호자분께 동의 링크를 보내요. 지금 옆에 없어도<br>나중에 수락하면 등록이 완료돼요.</p>
+  <div class="field"><label>보호자 성함</label><input id="gn" placeholder="성함을 입력해주세요" value="${S.g.name}"></div>
+  <div class="field"><label>보호자 연락처</label><input id="gp" inputmode="tel" placeholder="010-0000-0000" value="${S.g.phone}"></div>
+  <div class="field"><label>관계</label><div class="seg" id="rel">${['부모','형제','배우자','기타'].map(r=>`<button class="${S.g.rel===r?'on':''}">${r}</button>`).join('')}</div></div>
+  <div class="field"><label>응급 알림 방식 <span class="opt">여러 개 선택 가능</span></label><div class="seg" id="via">${['문자','전화'].map(r=>`<button class="${S.g.via.includes(r)?'on':''}">${r}</button>`).join('')}</div></div>
+  ${crit?`<div class="note">${shape('critical','#DE3C16','width="18" height="18"')}<span>위중 알러지가 있어 보호자 등록을 권해요. 등록하지 않으면 SOS 시 <b>119로 자동 연결</b>돼요.</span></div>`:''}
+  <div class="spacer"></div>
+  <div class="foot"><button class="cta" id="go" disabled>동의 요청 보내기</button><button class="ghost" id="later">나중에 할게요</button></div>`;
+},
+
+done:()=>{
+  const sorted=[...S.items].sort((a,b)=>RANK[b.sev]-RANK[a.sev]);
+  return `
+  <div class="screen-inner done" style="display:flex;flex-direction:column;align-items:center;text-align:center;flex:1">
+  ${logoSVG()}
+  <h2>이제 먹어도 괜찮아요</h2>
+  <p class="sub">알러지 ${S.items.length}개를 기준으로<br>먹을 수 있는 메뉴만 골라 보여드릴게요.</p>
+  <div class="summary">
+    ${['critical','severe','mild'].map(k=>{ const g=S.items.filter(i=>i.sev===k); return g.length?`<div class="r">${shape(k)}<span class="lv0">${LABEL[k]}</span><span class="nms">${g.map(i=>i.name+(i.unsure?'*':'')).join(', ')}</span></div>`:''; }).join('')}
+    ${S.items.some(i=>i.unsure)?'<div class="g" style="border:0;padding-top:2px;margin:0;color:#8E8C8C">* 모르겠어요 → 중증으로 보호</div>':''}
+    <div class="g">${S.gSent?`🛡️ ${S.g.name||'보호자'}님 동의 대기 중`:'보호자 미등록 · 위중 반응 시 119 자동 연결'}</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="foot" style="width:calc(100% + 80px)"><button class="cta" id="start">오킷 시작하기</button><button class="ghost restart" id="re">처음부터 다시 보기</button></div>
+  </div>`;
+}
+};
+
+/* 원본 알러지 체크 화면의 15개 카테고리 (생선류·과일류 하위 항목은 피그마 그대로, 나머지는 임시로 채움) */
+const MANUAL = [
+ {cat:'견과류',e:'🥜',sub:['땅콩','호두','아몬드','잣','캐슈넛','피스타치오','헤이즐넛','마카다미아']},
+ {cat:'생선류',e:'🐟',sub:['고등어','임연수','꽁치','정어리','연어','참치','대구','광어','명태','갈치']},
+ {cat:'갑각류•어패류',e:'🦐',sub:['새우','게','랍스터','조개','굴','홍합','전복']},
+ {cat:'연체류',e:'🦑',sub:['오징어','문어','낙지','주꾸미']},
+ {cat:'육류',e:'🥩',sub:['돼지고기','소고기','닭고기']},
+ {cat:'채소류',e:'🥦',sub:['토마토','셀러리','당근']},
+ {cat:'과일류',e:'🍎',sub:['복숭아','사과','배','딸기','키위','망고','바나나','포도','자두']},
+ {cat:'곡류',e:'🌾',sub:['밀','메밀','보리','귀리']},
+ {cat:'콩류',e:'🫘',sub:['대두','완두콩','병아리콩']},
+ {cat:'달걀',e:'🥚',sub:['흰자','노른자']},
+ {cat:'우유',e:'🥛',sub:['우유','치즈','버터','요거트']},
+ {cat:'아황산류',e:'🍷'},{cat:'참깨',e:'🌱'},{cat:'들깨',e:'🌿'},{cat:'초콜릿',e:'🍫'},
+];
+const OPEN = new Set();
+const ICON = {'견과류':'nuts','생선류':'fish','갑각류•어패류':'shellfish','갑각류':'shellfish','연체류':'mollusk','연체·조개류':'mollusk','육류':'meat','채소류':'vegetables','과일류':'fruits','곡류':'grains','콩류':'beans','달걀':'eggs','난류':'eggs','우유':'milk','우유·유제품':'milk','아황산류':'sulfurous','참깨':'sesame','들깨':'perilla','초콜릿':'chocolate'};
+const ISZ = {beans:[21,16.6],chocolate:[11,19],eggs:[16.5,21],fish:[21,13.3],fruits:[20.1,15],grains:[21,17],meat:[19,12.7],milk:[19,15.7],mollusk:[13,22.4],nuts:[20.6,14],perilla:[20,14.9],sesame:[16,17.8],shellfish:[17.8,18],sulfurous:[14.9,21],vegetables:[23,16]};
+const imgTag = (cat, k=1) => { const f=ICON[cat], [w,h]=ISZ[f]; return `<img src="icons/${f}.png" alt="" width="${w*k}" height="${h*k}" style="position:relative">`; };
+const icoHTML = (cat, e) => ICON[cat] ? imgTag(cat) : `<span>${e}</span>`;
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#0C0C0C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SCALLOP = `<svg viewBox="0 0 60 60"><path d="${'M23.4418 5.77797C27.1903 2.47544 32.8097 2.47544 36.5582 5.77797C38.2085 7.23192 40.2952 8.09624 42.4902 8.23508C47.476 8.55043 51.4496 12.524 51.7649 17.5098C51.9038 19.7048 52.7681 21.7915 54.222 23.4418C57.5246 27.1903 57.5246 32.8097 54.222 36.5582C52.7681 38.2085 51.9038 40.2952 51.7649 42.4902C51.4496 47.476 47.476 51.4496 42.4902 51.7649C40.2952 51.9038 38.2085 52.7681 36.5582 54.222C32.8097 57.5246 27.1903 57.5246 23.4418 54.222C21.7915 52.7681 19.7048 51.9038 17.5098 51.7649C12.524 51.4496 8.55042 47.476 8.23508 42.4902C8.09624 40.2952 7.23192 38.2085 5.77797 36.5582C2.47544 32.8097 2.47544 27.1903 5.77797 23.4418C7.23192 21.7915 8.09624 19.7048 8.23508 17.5098C8.55042 12.524 12.524 8.55042 17.5098 8.23508C19.7048 8.09624 21.7915 7.23192 23.4418 5.77797Z'}" fill="#FFF0F6" stroke="#FFB3D2" stroke-width="2"/></svg>`;
+function dropRows(q){
+  const has = n => S.items.some(i=>i.name===n);
+  const hl = (t) => q ? t.replace(q, `<mark>${q}</mark>`) : t;
+  const rows = MANUAL.map((c,i)=>{
+    const catHit = !q || c.cat.includes(q);
+    const subs = c.sub ? (catHit ? c.sub : c.sub.filter(n=>n.includes(q))) : [];
+    if (q && !catHit && !subs.length) return '';
+    const open = c.sub && (OPEN.has(c.cat) || (q && subs.length));
+    const n = c.sub ? c.sub.filter(has).length : (has(c.cat)?1:0);
+    const on = open || n>0;
+    const allOn = c.sub && c.sub.some(has);
+    return `<div class="drop ${on?'on':''} ${open?'open':''}" data-i="${i}">
+      <button class="hd"><span class="ico">${SCALLOP}${icoHTML(c.cat,c.e)}</span><span class="nm">${hl(c.cat)}</span>${c.sub?CHEV:''}</button>
+      ${c.sub?`<div class="bd"><div>
+        ${q&&!catHit?'':`<button class="it ${allOn?'on':''}" data-n="__all" style="--i:0"><span>${allOn?'전체 해제':'전체 선택'}</span></button>`}
+        ${subs.map((s,k)=>`<button class="it ${has(s)?'on':''}" data-n="${s}" style="--i:${k+1}"><span>${hl(s)}</span></button>`).join('')}
+      </div></div>`:''}
+    </div>`;
+  }).join('');
+  return rows || `<p class="m-empty">'${q}'에 해당하는 알러지가 없어요</p>`;
+}
+
+function catRows(q){
+  return D.map(([cat,list])=>{
+    const l = list.filter(([n,,syn])=>!q || n.includes(q) || (syn||[]).some(s=>s.includes(q)) || cat.includes(q));
+    if(!l.length) return '';
+    const cnt = l.filter(([n])=>S.items.some(i=>i.name===n)).length;
+    return `<div class="catrow"><div class="t">${cat}<small>${cnt?cnt+'개 선택':''}</small></div><div class="chips">${l.map(([n,e])=>`<button class="chip ${S.items.some(i=>i.name===n)?'on':''}" data-n="${n}">${e} ${n}</button>`).join('')}</div></div>`;
+  }).join('') || `<p class="sub" style="text-align:center;margin-top:30px">'${q}'에 해당하는 항목이 없어요</p>`;
+}
+
+function card(i){
+  const isAI = i.src!=='manual';
+  const ev = i.src==='doc'
+    ? `<div class="evid warn">검사지 Class ${i.cls} · 검사 등급은 실제 증상의 심각도와 같지 않아요. 직접 골라주세요.</div>`
+    : i.src==='ai' ? (i.aiSev
+        ? `<div class="evid">"${i.evid.replace(i.cue,`<mark>${i.cue}</mark>`)}" → <b>${LABEL[i.aiSev]}</b>으로 추정했어요</div>`
+        : `<div class="evid">반응에 대한 말씀이 없어 심각도는 직접 골라주세요</div>`) : '';
+  const state = i.ok ? `<span class="state ok">✓ 확인함</span>` : isAI ? `<span class="state ai">✦ AI 제안</span>` : `<span class="state need">심각도 선택</span>`;
+  return `<div class="card ${i.ok?'ok':''} ${isAI?'':'manualpick'}" data-id="${i.id}">
+    <div class="head">
+      <div class="badge"><svg viewBox="0 0 60 60"><path d="${P.mild}" fill="#FFEAF3" stroke="#FFB3D2" stroke-width="2"/></svg>${ICON[i.cat]?imgTag(i.cat,1.15):`<span>${i.e}</span>`}</div>
+      <div><div class="name">${i.name}</div><div class="cat">${i.cat}</div></div>
+      ${state}
+    </div>
+    ${ev}
+    <div class="sev">
+      ${['mild','severe','critical'].map(k=>`<button class="sv ${i.sev===k?'sel':''} ${!i.sev&&i.aiSev===k?'sug':''}" data-s="${k}">${shape(k,COL.none)}<b>${LABEL[k]}</b></button>`).join('')}
+      <button class="unsure ${i.unsure?'sel':''}">모르겠어요</button>
+    </div>
+    <div class="sevnote">${i.unsure?'잘 모를 땐 <b>중증</b>으로 안전하게 보호해요.':i.sev?DESC[i.sev]:''}</div>
+  </div>`;
+}
+
+function logoSVG(){
+  const blob = 'M160.438 153.565C146.905 154.513 142.918 162.206 135.023 166.68C125.894 171.856 114.638 170.908 106.497 164.339L101.119 160C91.5041 152.241 83.8824 154.55 75.213 152.088C65.0971 149.217 58.0827 140.454 56.9747 129.978C56.576 126.192 56.3998 122.656 55.3706 118.986C54.0215 114.154 51.3651 110.015 47.8509 106.363C39.1166 97.2805 37.2158 83.5753 44.4573 73.0059L50.5584 65.4611C57.8277 56.4713 55.6581 48.0716 57.9019 40.4153C60.7995 30.5475 68.6808 23.6716 78.7642 22.013L87.6005 21.0792C94.0724 20.3963 99.4132 16.8654 104.114 12.5169C112.468 4.78157 124.147 2.63984 134.332 7.86178C141.073 11.3183 146.965 19.9271 157.067 20.991L165.25 21.8504C177.294 23.1188 186.548 32.4569 187.957 44.5687L188.889 52.5781C189.501 57.8558 192.028 62.2461 195.264 66.381L201.277 74.0698C206.228 82.2187 206.242 92.6579 201.314 100.811L195.435 108.314C192.496 112.068 189.798 115.989 189.195 120.779L187.99 130.359C186.719 140.464 180.053 148.868 170.331 151.934C167.086 152.956 163.831 153.319 160.442 153.556Z';
+  const L = [
+   ['M46.0386 45C60.3359 45 66.4712 51.5725 62.0435 72.2568C57.6663 92.5672 48.0497 95.9463 33.144 95.9463C19.7086 95.9463 13.0161 88.831 17.2749 68.5713H17.2583C21.3988 48.974 33.3806 45 46.0386 45ZM45.144 56.8535C44.4342 55.444 43.1156 55.1216 41.7974 55.9707L39.9048 57.1758C39.229 57.6172 38.5022 57.4652 37.8433 57.3633C36.1196 57.1086 34.4459 58.6025 33.6685 61.0986C33.2291 62.508 32.6548 63.6974 31.7085 64.5635C29.7312 66.3806 29.0043 68.9453 29.7817 71.5605C30.1703 72.851 30.1197 74.1421 29.7817 75.6533C29.3763 77.4533 29.6127 79.2534 30.5083 80.2383C31.5392 81.3758 32.7561 80.7647 33.9897 83.6006C34.8685 85.5873 36.5582 85.9778 38.3325 84.6025V84.6367C39.4648 83.7537 40.4792 83.5154 41.5776 83.7021C43.2507 83.9739 44.9243 82.5136 45.7017 80.1191C46.2255 78.5229 46.9183 77.2496 47.9829 76.2646C49.7067 74.6683 50.3991 71.9678 49.7231 69.7432C49.3344 68.4695 49.2843 67.0596 49.6392 65.5312C50.2475 62.9671 49.5543 60.7088 47.8813 60.0635C47.1546 59.7748 46.4279 59.4009 46.0054 58.5518L45.144 56.8535Z'],
+   ['M75.056 46.0024H86.1592C81.9004 62.9846 77.6248 79.9498 73.366 96.932H62.2627C66.5215 79.9498 70.7972 62.9846 75.056 46.0024Z','M99.2055 46.0024H113.266C97.5831 62.9676 81.9 79.9159 66.2168 96.881C66.2168 91.5996 66.2337 86.3181 66.2506 81.0536C77.2356 69.3699 88.2205 57.6862 99.2055 46.0024Z','M85.3988 66.5C82.1709 68.385 78.943 70.253 75.6982 72.1381C79.5852 80.3914 83.4722 88.6278 87.3761 96.8811C91.7363 96.9151 96.0965 96.966 100.474 97C95.4543 86.8277 90.435 76.6553 85.3988 66.5Z'],
+   ['M117.576 46.0024H128.68C124.421 63.0016 120.145 80.0008 115.886 96.9999H104.783C109.042 80.0008 113.318 63.0016 117.576 46.0024Z','M150.667 55.6313H121.176V46.0024H152.847C152.12 49.2121 151.393 52.4217 150.667 55.6313Z','M140.205 96.9995H114.99V87.3706H142.385C141.658 90.5802 140.932 93.7899 140.205 96.9995Z','M141.473 75.0923H119.706V65.4634H143.653C142.927 68.673 142.2 71.8826 141.49 75.0923H141.473Z'],
+   ['M168.648 45.9341H179.751C171.538 62.9332 163.324 79.9324 155.128 96.9316H144.024C152.238 79.9324 160.451 62.9332 168.648 45.9341Z','M180.292 45.9341H169.188C173.447 62.9332 177.723 79.9324 181.982 96.9316H193.085C188.826 79.9324 184.551 62.9332 180.292 45.9341Z','M183.572 70.4713L155.201 78.1104L157.756 87.69L186.127 80.051L183.572 70.4713Z'],
+   ['M209.36 47.1738L220.446 47.2417C216.289 63.8333 212.131 80.4079 207.974 96.9995L196.888 96.9316C201.045 80.34 205.202 63.7654 209.36 47.1738Z','M193.103 55.563H231.871C232.581 52.3533 233.291 49.1437 234 45.9341H195.131C194.455 49.1437 193.779 52.3533 193.119 55.563H193.103Z'],
+  ];
+  return `<svg class="logo" viewBox="0 0 250 175" aria-label="OKEAT"><path class="blob" d="${blob}" fill="#FDFF8B"/>${L.map((ps,i)=>`<g class="L" style="animation-delay:${.55+i*.18}s">${ps.map(d=>`<path d="${d}" fill="#FF5F00"/>`).join('')}</g>`).join('')}</svg>`;
+}
+
+/* ---------- interactions ---------- */
+const BIND = {
+method(el){
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ S.items=[]; S.excluded=[]; S.cur=null; OPEN.clear(); go(b.dataset.go); });
+},
+ask(el){
+  el.querySelector('[data-ans=yes]').onclick=()=>go('method');
+  el.querySelector('[data-ans=no]').onclick=()=>{ location.href='app.html#2072:7951'; };
+},
+talk(el){
+  const tx=el.querySelector('#tx'), goB=el.querySelector('#go'), mic=el.querySelector('#mic'), wave=el.querySelector('#wave');
+  const upd=()=>{S.text=tx.value; goB.disabled=!tx.value.trim();}; tx.oninput=upd; upd();
+  el.querySelectorAll('.ex').forEach(b=>b.onclick=()=>typeIn(b.textContent));
+  function typeIn(str){ tx.value=''; mic.classList.add('on'); wave.classList.add('on'); let i=0;
+    const t=setInterval(()=>{ tx.value=str.slice(0,++i); upd(); if(i>=str.length){clearInterval(t); mic.classList.remove('on'); wave.classList.remove('on');} },38); }
+  mic.onclick=()=>{
+    const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){ typeIn('망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요'); return; }
+    try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=true; mic.classList.add('on'); wave.classList.add('on');
+      r.onresult=e=>{ tx.value=[...e.results].map(x=>x[0].transcript).join(''); upd(); };
+      r.onend=()=>{ mic.classList.remove('on'); wave.classList.remove('on'); if(!tx.value.trim()) typeIn('망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요'); };
+      r.onerror=()=>{ r.onend=null; mic.classList.remove('on'); wave.classList.remove('on'); typeIn('망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요'); };
+      r.start(); }catch(e){ typeIn('망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요'); }
+  };
+  goB.onclick=()=>{
+    /* 프로토타입: 어떤 말을 해도 메인 화면과 맞도록 고등어·임연수·망고로 정리 */
+    const WANT=Object.keys(TARGET);let res=analyze(tx.value);
+    if(res.items.map(r=>r.it.name).sort().join()!==WANT.slice().sort().join()){tx.value='망고는 먹으면 숨이 막히고, 임연수는 입술이 부어요. 고등어는 살짝 가려워요';S.text=tx.value;res=analyze(tx.value);}
+    S.items=res.items.map(r=>mk(r.it,'ai',{aiSev:r.aiSev,evid:r.evid,cue:r.cue}));
+    S.excluded=res.excluded.map(x=>({...x,why:'괜찮다고 하셔서'}));
+    showAnalyzing(S.items.map(i=>i.e+' '+i.name), ()=>{
+      if(!S.items.length){ toast('알러지 항목을 찾지 못했어요. 음식 이름을 넣어 다시 말해주세요'); return; }
+      S.cur=null; go('confirm');
+    });
+  };
+},
+scan(el){
+  el.querySelector('#shot').onclick=()=>{
+    const vf=el.querySelector('#vf'); vf.classList.add('scanning');
+    setTimeout(()=>{
+      const rows=[['망고',4],['임연수',3],['고등어',1]];
+      S.items=rows.map(([n,c])=>mk(findItem(n),'doc',{cls:c,aiSev:TARGET[n]}));
+      S.excluded=[{it:{name:'집먼지진드기'},why:'식품이 아니라서'},{it:{name:'달걀흰자(Class 0)'},why:'음성이라서'}];
+      showAnalyzing(S.items.map(i=>i.e+' '+i.name), ()=>{ S.cur=null; go('confirm'); });
+    },2600);
+  };
+},
+manual(el){
+  const q=el.querySelector('#q'), list=el.querySelector('#mlist'), box=el.querySelector('#msearch');
+  const sel = n => S.items.some(i=>i.name===n);
+  const add = (n,c) => { if(!sel(n)) S.items.push(mk({name:n,cat:c.cat,e:c.e},'manual')); };
+  const del = n => { S.items = S.items.filter(i=>i.name!==n); };
+  const sync = () => { nextBtn.disabled = !S.items.length; };
+  if(!S.items.length) ['고등어','임연수','망고'].forEach(n=>{const it=findItem(n);if(it)S.items.push(mk(it,'manual',{aiSev:TARGET[n]}));}); /* 메인 화면과 맞춘 기본 선택 */
+  const redraw = () => { list.innerHTML = dropRows(q.value.trim()); bind(); sync(); };
+  const pop = d => { d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); };
+  const paint = (d,c) => {           // 선택 상태만 제자리에서 갱신 → 전환 모션이 살아 있음
+    const any = c.sub ? c.sub.some(sel) : sel(c.cat);
+    d.classList.toggle('on', any || d.classList.contains('open'));
+    if (!c.sub) return;
+    d.querySelectorAll('.it').forEach(b=>{
+      if (b.dataset.n==='__all'){ b.classList.toggle('on', any); const t = any?'전체 해제':'전체 선택';
+        if (b.firstElementChild.textContent!==t){ b.firstElementChild.textContent=t; b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); } }
+      else b.classList.toggle('on', sel(b.dataset.n));
+    });
+  };
+  function bind(){
+    list.querySelectorAll('.drop').forEach(d=>{
+      const c = MANUAL[d.dataset.i];
+      d.querySelector('.hd').onclick=()=>{
+        if (!c.sub) { sel(c.cat) ? del(c.cat) : add(c.cat,c); pop(d); paint(d,c); sync(); return; }
+        if (d.classList.contains('open')) {          // 닫기: 항목이 먼저 사라지고 접힘
+          OPEN.delete(c.cat); d.classList.add('closing'); d.classList.remove('open');
+          setTimeout(()=>{ d.classList.remove('closing'); paint(d,c); }, 380);
+        } else {                                      // 열기: 펼쳐지며 항목이 차례로 내려오고 채워짐
+          OPEN.add(c.cat);                            // 기본값: 아무것도 선택되지 않은 상태로 펼침
+          d.classList.add('opening','on'); d.classList.remove('closing');
+          requestAnimationFrame(()=>{ d.classList.add('open'); pop(d); paint(d,c); });
+          setTimeout(()=>d.classList.remove('opening'), 900);
+        }
+        sync();
+      };
+      d.querySelectorAll('.it').forEach(b=>b.onclick=()=>{
+        const n=b.dataset.n;
+        if (n==='__all') {                            // 전체 선택/해제: 위에서 아래로 한 줄씩 차례로
+          c.sub.some(sel) ? c.sub.forEach(del) : c.sub.forEach(x=>add(x,c));
+          clearTimeout(d._cas); d.classList.add('cascade'); d._cas=setTimeout(()=>d.classList.remove('cascade'), c.sub.length*45+400);
+        } else sel(n) ? del(n) : add(n,c);
+        paint(d,c); sync();
+      });
+    });
+  }
+  q.oninput=()=>{ box.classList.toggle('has', !!q.value); redraw(); };
+  el.querySelector('#qx').onclick=()=>{ q.value=''; box.classList.remove('has'); redraw(); q.focus(); };
+  nextBtn.onclick=()=>{ if(S.items.length){ S.excluded=[]; S.cur=null; go('confirm'); } };
+  bind(); sync();
+  const blur=document.createElement('div'); blur.className='m-blur'; stage.appendChild(blur);
+},
+confirm(el){
+  if (S.cur==null || S.cur>=S.items.length) S.cur = Math.max(0, S.items.findIndex(i=>!i.ok));
+  const strip=el.querySelector('#strip'), pager=el.querySelector('#pager');
+  const refresh=()=>{
+    const pending=S.items.filter(i=>!i.ok).length, goB=el.querySelector('#go');
+    goB.disabled=!!pending||!S.items.length; goB.textContent=pending?`${pending}개 더 확인해주세요`:'확인 완료';
+  };
+  const drawStrip=()=>{
+    strip.innerHTML = S.items.map((i,k)=>`<button class="sc ${k===S.cur?'cur':''} ${i.ok?'ok':(i.src!=='manual'?'ai':'')}" data-k="${k}">
+      <span class="mini">${i.ok?shape(i.sev):(ICON[i.cat]?imgTag(i.cat,.8):i.e)}</span>${i.name}</button>`).join('');
+    strip.querySelectorAll('.sc').forEach(b=>b.onclick=()=>show(+b.dataset.k));
+    const cur=strip.querySelector('.cur'); if(cur) cur.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  };
+  function show(k, morph){
+    const dir = k<S.cur ? 'prev' : '';
+    const same = k===S.cur && pager.firstElementChild;
+    S.cur=k; const i=S.items[k];
+    pager.innerHTML = card(i) + (S.items.length>1?`<span class="count">${k+1} / ${S.items.length}</span>`:'');
+    const c=pager.querySelector('.card'); if(!same) c.classList.add('in'); if(dir) c.classList.add('prev');
+    bindCard(c, i); drawStrip(); refresh();
+    if (morph){ const svg=c.querySelector('.sv.sel svg'); if(svg) morphIn(svg, i.sev); }
+  }
+  let adv;
+  const pick=(i)=>{                                   // 고르면 형상이 변하고, 잠시 후 다음 미확인 항목으로
+    show(S.cur, true); clearTimeout(adv);
+    const nxt = S.items.findIndex((x,k)=>!x.ok && k!==S.cur);
+    if (nxt>=0) adv=setTimeout(()=>show(nxt), 750);
+  };
+  function bindCard(c, i){
+    c.querySelectorAll('.sv').forEach(b=>b.onclick=()=>{ i.sev=b.dataset.s; i.unsure=false; i.ok=true; pick(i); });
+    c.querySelector('.unsure').onclick=()=>{ i.unsure=true; i.sev='severe'; i.ok=true; pick(i); };
+  }
+  const addq=el.querySelector('#addq'), sugg=el.querySelector('#sugg');
+  const addItem=n=>{ const it=findItem(n); if(!it||S.items.some(i=>i.name===n)) return;
+    S.items.push(mk(it,'manual')); addq.value=''; sugg.innerHTML=''; addq.blur(); show(S.items.length-1); };
+  addq.oninput=()=>{ const v=addq.value.trim(); sugg.innerHTML = v ? ITEMS.filter(it=>it.syn.some(s=>s.includes(v))&&!S.items.some(i=>i.name===it.name)).slice(0,6).map(it=>`<button data-n="${it.name}">${it.e} ${it.name}</button>`).join('') : '';
+    sugg.querySelectorAll('button').forEach(b=>b.onclick=()=>addItem(b.dataset.n)); };
+  el.querySelector('#addb').onclick=()=>{ const v=addq.value.trim(); const it=ITEMS.find(x=>x.syn.some(s=>s===v))||ITEMS.find(x=>x.syn.some(s=>s.includes(v))); if(v&&it) addItem(it.name); else if(v) toast('목록에 없는 항목이에요'); };
+  el.querySelector('#go').onclick=()=>go('guardian');
+  if (S.items.length) show(S.cur); else refresh();
+},
+guardian(el){
+  const gn=el.querySelector('#gn'), gp=el.querySelector('#gp'), goB=el.querySelector('#go');
+  const upd=()=>{ S.g.name=gn.value; S.g.phone=gp.value; goB.disabled=!(gn.value.trim()&&gp.value.replace(/\D/g,'').length>=10); };
+  gn.oninput=upd; gp.oninput=()=>{ const d=gp.value.replace(/\D/g,'').slice(0,11); gp.value=d.length>7?`${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`:d.length>3?`${d.slice(0,3)}-${d.slice(3)}`:d; upd(); }; upd();
+  el.querySelectorAll('#rel button').forEach(b=>b.onclick=()=>{ S.g.rel=b.textContent; el.querySelectorAll('#rel button').forEach(x=>x.classList.toggle('on',x===b)); });
+  el.querySelectorAll('#via button').forEach(b=>b.onclick=()=>{ const v=b.textContent; const on=S.g.via.includes(v);
+    if(on && S.g.via.length===1){ toast('알림 방식은 하나 이상 필요해요'); return; }
+    S.g.via = on ? S.g.via.filter(x=>x!==v) : [...S.g.via,v]; b.classList.toggle('on',!on); });
+  goB.onclick=()=>{ S.gSent=true; const s=document.createElement('div'); s.className='sent';
+    s.innerHTML=`<div class="plane">✉️</div><b>${S.g.name}님께 동의 요청을 보냈어요</b><p>보호자분이 링크에서 수락하면<br>응급 알림 대상으로 등록돼요.</p>`;
+    el.appendChild(s); setTimeout(()=>go('done'),1700); };
+  el.querySelector('#later').onclick=()=>{ S.gSent=false; go('done'); };
+},
+done(el){
+  el.querySelector('#start').onclick=()=>{ location.href='app.html#2072:7951'; };
+  el.querySelector('#re').onclick=()=>{ Object.assign(S,{step:'ask',hist:[],items:[],excluded:[],text:'',g:{name:'',phone:'',rel:'',via:['문자','전화']},gSent:false}); render('back'); };
+}
+};
+
+/* 원 → 별: 선택한 위험도로 형상이 뾰족해지는 모프 (OKEAT 위험도 시각 언어) */
+function morphIn(svg, k){
+  const path = svg.querySelector('path');
+  svg.animate([{transform:'scale(.85)'},{transform:'scale(1.12)'}],{duration:480,easing:'cubic-bezier(.34,1.56,.64,1)'});
+  if (k==='mild' || !window.flubber || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const interp = flubber.interpolate(P.mild, P[k], {maxSegmentLength:2});
+  const t0 = performance.now(), dur = 520;
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  (function step(now){ const t = Math.min(1,(now-t0)/dur); path.setAttribute('d', interp(ease(t))); if (t<1) requestAnimationFrame(step); else path.setAttribute('d', P[k]); })(t0);
+}
+
+function showAnalyzing(labels, cb){
+  const a=document.createElement('div'); a.className='analyze';
+  a.innerHTML=`<div class="orbit">${shape('mild')}${shape('severe')}${shape('critical')}</div><p>AI가 알러지를 찾고 있어요</p><div class="found"></div>`;
+  document.getElementById('phone').appendChild(a);
+  const f=a.querySelector('.found');
+  labels.forEach((l,i)=>setTimeout(()=>{ const s=document.createElement('span'); s.textContent=l; f.appendChild(s); },700+i*260));
+  setTimeout(()=>{ a.style.transition='opacity .25s'; a.style.opacity='0'; setTimeout(()=>a.remove(),250); cb(); }, 900+labels.length*260+500);
+}
+
+render();
+</script>
+</body>
+</html>
