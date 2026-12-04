@@ -1,0 +1,18 @@
+<svg width="92" height="92" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g opacity="0.2" filter="url(#filter0_if_2182_6202)">
+<path d="M31.6308 4.8549C31.7523 4.03434 32.7624 3.70986 33.339 4.3062L47.2447 18.6884C47.5937 19.0494 48.1563 19.0956 48.5596 18.7963L64.6241 6.87375C65.2902 6.3794 66.2339 6.86422 66.2199 7.6936L65.883 27.6962C65.8745 28.1982 66.2397 28.6287 66.7365 28.7022L86.5263 31.6311C87.3469 31.7525 87.6713 32.7626 87.075 33.3392L72.6928 47.2449C72.3318 47.5939 72.2856 48.1566 72.5849 48.5598L84.5075 64.6243C85.0018 65.2904 84.517 66.2341 83.6876 66.2201L63.685 65.8832C63.183 65.8748 62.7525 66.24 62.679 66.7367L59.7502 86.5265C59.6287 87.3471 58.6186 87.6716 58.042 87.0752L44.1363 72.693C43.7873 72.332 43.2246 72.2859 42.8214 72.5851L26.7569 84.5077C26.0908 85.002 25.1471 84.5172 25.1611 83.6878L25.498 63.6853C25.5064 63.1832 25.1413 62.7527 24.6445 62.6792L4.85467 59.7504C4.03411 59.6289 3.70963 58.6188 4.30597 58.0422L18.6882 44.1365C19.0492 43.7875 19.0953 43.2249 18.7961 42.8216L6.87352 26.7571C6.37916 26.091 6.86399 25.1473 7.69336 25.1613L27.6959 25.4982C28.198 25.5067 28.6285 25.1415 28.702 24.6448L31.6308 4.8549Z" fill="#DE3C16" fill-opacity="0.2"/>
+</g>
+<defs>
+<filter id="filter0_if_2182_6202" x="0" y="0" width="91.381" height="91.3813" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.870588 0 0 0 0 0.235294 0 0 0 0 0.0862745 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_2182_6202"/>
+<feGaussianBlur stdDeviation="2" result="effect2_foregroundBlur_2182_6202"/>
+</filter>
+</defs>
+</svg>
