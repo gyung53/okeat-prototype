@@ -74,7 +74,7 @@ h2{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.2px}
 .method:active{transform:scale(.985)}
 .method .ic{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:26px;background:var(--blue200)}
 .method.manual .ic{background:#F5EFE8}
-.ic3{width:80%;height:80%;object-fit:contain;display:block}.ic3.big{width:96px;height:96px}.ic3.inl{width:22px;height:22px;display:inline-block;vertical-align:-5px;margin-right:4px}
+.ic3{width:80%;height:80%;object-fit:contain;display:block}.ic3.sm{width:58%;height:58%}.ic3.nudge{transform:translateX(4px)}.ic3.big{width:96px;height:96px}.ic3.inl{width:22px;height:22px;display:inline-block;vertical-align:-5px;margin-right:4px}
 
 .method b{display:block;font-size:17px;font-weight:600}
 .method span{display:block;margin-top:3px;font-size:13px;color:var(--g500);line-height:1.45}
@@ -324,8 +324,8 @@ h2{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.2px}
 .toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--g900);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;white-space:nowrap;z-index:20;animation:toast 2.2s var(--ease) both}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}12%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .about .flow{margin:18px 0 0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:10px}
-.about .flow li{counter-increment:f;position:relative;padding:12px 14px 12px 46px;background:#fff;border-radius:14px;font-size:13px;line-height:1.55;color:#6B6B6B}
-.about .flow li::before{content:counter(f);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;background:#FF5F00;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.about .flow li{counter-increment:f;position:relative;padding:16px 22px 16px 50px;background:#fff;border-radius:14px;font-size:13px;line-height:1.55;color:#6B6B6B}
+.about .flow li::before{content:counter(f);position:absolute;left:16px;top:16px;width:22px;height:22px;border-radius:50%;background:#FF5F00;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .about .flow li b{display:block;color:#0C0C0C;font-size:14px;margin-bottom:2px}
 .m-search{position:relative}
 .m-sugg{position:absolute;left:0;right:0;top:56px;z-index:30;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;display:none}
@@ -463,13 +463,13 @@ method:()=>`
   <h2>안전한 한 끼를 위해<br>알러지를 알려주세요</h2>
   <p class="sub">편한 방법을 고르세요. 어떤 방법이든 저장 전에 직접 확인해요.</p>
   <div class="methods">
-    <button class="method" data-go="talk"><div class="ic"><img class="ic3" src="icons/ic_talk.png" alt=""></div><div><b>말로 알려주기<span class="tag-ai" style="display:inline-flex;margin-top:0">✦ AI</span></b><span>"새우랑 땅콩 있어요"처럼<br>평소 말하듯 알려주세요</span></div></button>
+    <button class="method" data-go="talk"><div class="ic"><img class="ic3 nudge" src="icons/ic_talk.png" alt=""></div><div><b>말로 알려주기<span class="tag-ai" style="display:inline-flex;margin-top:0">✦ AI</span></b><span>"새우랑 땅콩 있어요"처럼<br>평소 말하듯 알려주세요</span></div></button>
     <button class="method" data-go="scan"><div class="ic"><img class="ic3" src="icons/ic_scan.png" alt=""></div><div><b>검사 결과지·진단서 찍기<span class="tag-ai" style="display:inline-flex;margin-top:0">✦ AI</span></b><span>병원에서 받은 알러지 검사지를<br>찍으면 항목을 읽어와요</span></div></button>
     <button class="method manual" data-go="manual"><div class="ic"><img class="ic3" src="icons/ic_list.png" alt=""></div><div><b>목록에서 직접 고르기</b><span>분류별로 하나씩 선택해요</span></div></button>
   </div>
   <div class="uses">
-    <div class="row">${shape('critical','#DE3C16','width="18" height="18"')} 입력한 알러지는 메뉴 경고, 세이프맵 핀, SOS에 쓰여요</div>
-    <div class="row">${shape('mild','#FFD400','width="18" height="18"')} 언제든 마이페이지에서 고칠 수 있어요</div>
+    <div class="row">입력한 알러지는 메뉴 경고, 세이프맵 핀, SOS에 쓰여요</div>
+    <div class="row">언제든 마이페이지에서 고칠 수 있어요</div>
   </div>
   <div class="spacer"></div>`,
 
@@ -478,10 +478,10 @@ ask:()=>`
   <p class="sub">알러지가 있다면 먼저 알려주세요.<br>메뉴 경고와 안전한 가게 추천에 쓰여요.</p>
   <div class="methods">
     <button class="method" data-ans="yes"><div class="ic">${shape('critical','#DE3C16','width="30" height="30"')}</div><div><b>네, 알러지가 있어요</b><span>어떤 알러지인지 알려주세요</span></div></button>
-    <button class="method manual" data-ans="no"><div class="ic"><img class="ic3" src="icons/ic_none.png" alt=""></div><div><b>아니요, 없어요</b><span>바로 OKEAT 둘러보기로 넘어가요</span></div></button>
+    <button class="method manual" data-ans="no"><div class="ic"><img class="ic3 sm" src="icons/ic_none.png" alt=""></div><div><b>아니요, 없어요</b><span>바로 OKEAT 둘러보기로 넘어가요</span></div></button>
   </div>
   <div class="uses">
-    <div class="row">${shape('mild','#FFD400','width="18" height="18"')} 알러지가 없어도 함께주문에 참여할 수 있어요</div>
+    <div class="row">알러지가 없어도 함께주문에 참여할 수 있어요</div>
   </div>
   <div class="spacer"></div>`,
 
@@ -550,7 +550,7 @@ guardian:()=>{
   <div class="field"><label>보호자 연락처</label><input id="gp" inputmode="tel" placeholder="010-0000-0000" value="${S.g.phone}"></div>
   <div class="field"><label>관계</label><div class="seg" id="rel">${['부모','형제','배우자','기타'].map(r=>`<button class="${S.g.rel===r?'on':''}">${r}</button>`).join('')}</div></div>
   <div class="field"><label>응급 알림 방식 <span class="opt">여러 개 선택 가능</span></label><div class="seg" id="via">${['문자','전화'].map(r=>`<button class="${S.g.via.includes(r)?'on':''}">${r}</button>`).join('')}</div></div>
-  ${crit?`<div class="note">${shape('critical','#DE3C16','width="18" height="18"')}<span>위중 알러지가 있어 보호자 등록을 권해요. 등록하지 않으면 SOS 시 <b>119로 자동 연결</b>돼요.</span></div>`:''}
+  ${crit?`<div class="note"><span>위중 알러지가 있어 보호자 등록을 권해요. 등록하지 않으면 SOS 시 <b>119로 자동 연결</b>돼요.</span></div>`:''}
   <div class="spacer"></div>
   <div class="foot"><button class="cta" id="go" disabled>동의 요청 보내기</button><button class="ghost" id="later">나중에 할게요</button></div>`;
 },
