@@ -629,6 +629,13 @@ stage.addEventListener('click',e=>{
     el=el.parentElement&&el.parentElement.closest('[data-r]');
   }
 });
+/* 데스크톱 휠: 커서가 고정 헤더나 가로 스크롤 줄 위에 있어도, 클릭 없이 화면의 세로 스크롤이 바로 움직이게 */
+stage.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  for(let el=e.target;el&&el!==stage;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return;}
+  const scrs=[...stage.querySelectorAll('.scr')];const scr=scrs[scrs.length-1];if(!scr)return;
+  const cand=[...scr.querySelectorAll('.sv,.body')].filter(el=>{const cs=getComputedStyle(el);return /(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1;});
+  if(!cand.length)return;const sc=cand.sort((a,b)=>b.clientHeight-a.clientHeight)[0];
+  const k=stage.getBoundingClientRect().width/W||1;sc.scrollTop+=e.deltaY/k;e.preventDefault();},{passive:false});
 function dragScroll(el){
   let sx=0,sl=0,down=false;
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;sx=e.clientX;sl=el.scrollLeft;});

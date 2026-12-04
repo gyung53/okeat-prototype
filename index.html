@@ -321,17 +321,30 @@ h2{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 .toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--g900);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;white-space:nowrap;z-index:20;animation:toast 2.2s var(--ease) both}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}12%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.about .flow{margin:18px 0 0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:10px}
+.about .flow li{counter-increment:f;position:relative;padding:12px 14px 12px 46px;background:#fff;border-radius:14px;font-size:13px;line-height:1.55;color:#6B6B6B}
+.about .flow li::before{content:counter(f);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;background:#FF5F00;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.about .flow li b{display:block;color:#0C0C0C;font-size:14px;margin-bottom:2px}
+.m-search{position:relative}
+.m-sugg{position:absolute;left:0;right:0;top:56px;z-index:30;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;display:none}
+.m-sugg.on{display:block}
+.m-sugg .lab{font-size:12px;color:#9A9A9A;padding:6px 10px 4px}
+.m-sugg button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;font-size:15px;padding:10px;border-radius:10px;cursor:pointer;color:#0C0C0C}
+.m-sugg button:hover{background:#FFF3EA}
+.m-sugg button .ck{margin-left:auto;color:#FF5F00;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
 <aside class="about">
-  <h1>OKEAT 온보딩<br><em>AI로 다시 설계하기</em></h1>
-  <p>알러지 정보는 생명과 직결돼 줄일 수 없는 입력입니다. 입력을 없애는 대신, 말하거나 찍으면 AI가 초안을 채우고 사용자가 확정하도록 바꿨습니다.</p>
-  <div class="cmp">
-    <span>Before</span><b>입력 5화면 · 보호자 즉시 인증 필수</b>
-    <span>After</span><b>입력 3화면 · 보호자는 선택, 동의 링크</b>
-  </div>
-  <p><span class="tag-ai" style="margin:0">✦ AI 제안</span> 점선은 AI가 추정한 항목, 확인하면 실선과 <b style="color:#0C0C0C">✓ 확인함</b>으로 바뀝니다. 확인하지 않은 항목은 저장되지 않습니다.</p>
+  <h1>OKEAT 온보딩<br><em>알러지 설정하기</em></h1>
+  <p>OKEAT를 처음 켜면 알러지가 있는지부터 묻고, 있다면 편한 방법으로 알러지를 등록해요. 등록한 알러지는 메뉴 경고, 세이프맵, SOS에 쓰여요.</p>
+  <ol class="flow">
+    <li><b>알러지 유무</b>없으면 바로 OKEAT 소개로 넘어가요.</li>
+    <li><b>입력 방법 고르기</b>말로 알려주기 · 검사지 찍기 · 목록에서 직접 고르기</li>
+    <li><b>AI가 찾은 알러지 확인</b>점선으로 표시된 AI 제안을 보고 심각도를 확정해요. 잘 모르면 "모르겠어요"를 누르면 중증으로 설정돼요.</li>
+    <li><b>보호자 등록</b>지금 등록하거나, 나중에 동의 링크로 보낼 수 있어요.</li>
+    <li><b>완료</b>등록한 알러지를 기준으로 먹어도 되는 메뉴만 골라 보여줘요.</li>
+  </ol>
   <p class="tip" style="margin-top:14px">예시 문장을 누르거나 직접 입력해 보세요. AI 분석은 프로토타입용 규칙 기반 추정으로 동작합니다.</p>
   <p style="margin-top:10px"><a href="app.html#2072:9136" style="color:#FF5F00;font-weight:600;font-size:13px">메인 · 알러겐 스캔 · 함께주문 보기 →</a></p>
 </aside>
@@ -433,6 +446,7 @@ function render(dir='fwd'){
   if (old){ old.classList.add('leave'); if(dir==='back') old.classList.add('back'); setTimeout(()=>old.remove(),260); }
   const el = document.createElement('div'); el.className='screen enter'+(dir==='back'?' back':'')+(S.step==='manual'?' scroll':'');
   el.innerHTML = VIEWS[S.step](); stage.appendChild(el);
+  el.querySelectorAll('input,textarea').forEach(i=>{i.setAttribute('autocomplete','off');i.spellcheck=false;});
   bars.forEach((b,i)=>b.classList.toggle('on', i < STEP_NO[S.step]));
   document.getElementById('top').classList.toggle('hide', S.step==='done');
   backBtn.hidden = S.step==='ask' || S.step==='done';
@@ -506,7 +520,7 @@ scan:()=>`
 manual:()=>`
   <h2>현재 보유하고 계신 알러지를<br>전부 체크해주세요.</h2>
   <p class="m-help">카테고리를 누르면 하위 항목을 고를 수 있어요.</p>
-  <div class="m-search" id="msearch"><input id="q" placeholder="알러지 검색 (예: 고등어, 망고)"><button class="x" id="qx" aria-label="지우기">✕</button>
+  <div class="m-search" id="msearch"><input id="q" name="okeat-allergen-q" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="알러지 검색 (예: 고등어, 망고)"><div class="m-sugg" id="msugg"></div><button class="x" id="qx" aria-label="지우기">✕</button>
     <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="9.5" cy="9.5" r="7.5" stroke="#0C0C0C" stroke-width="2.2" fill="none"/><path d="m15 15 5 5" stroke="#0C0C0C" stroke-width="2.2" stroke-linecap="round"/></svg></div>
   <div class="m-list" id="mlist">${dropRows('')}</div>`,
 
@@ -738,6 +752,14 @@ manual(el){
     });
   }
   q.oninput=()=>{ box.classList.toggle('has', !!q.value); redraw(); };
+  /* 검색 추천: 브라우저 기록 대신 알러겐만 */
+  const sg=el.querySelector('#msugg'), POP=['고등어','임연수','망고','땅콩','우유','새우'];
+  const showSugg=()=>{ const v=q.value.trim(); const list=(v?ITEMS.filter(it=>it.name.includes(v)||(it.syn||[]).some(x=>x.includes(v))):POP.map(findItem).filter(Boolean)).slice(0,6);
+    if(!list.length){sg.classList.remove('on');return;}
+    sg.innerHTML=`<div class="lab">${v?'알러겐':'자주 찾는 알러겐'}</div>`+list.map(it=>`<button data-n="${it.name}">${it.e||''} ${it.name}${S.items.some(i=>i.name===it.name)?'<span class="ck">선택됨</span>':''}</button>`).join('');
+    sg.classList.add('on');
+    sg.querySelectorAll('button').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();const it=findItem(b.dataset.n);if(it&&!S.items.some(i=>i.name===it.name))S.items.push(mk(it,'manual'));q.value='';box.classList.remove('has');sg.classList.remove('on');redraw();sync();q.blur();});};
+  q.addEventListener('focus',showSugg); q.addEventListener('input',showSugg); q.addEventListener('blur',()=>setTimeout(()=>sg.classList.remove('on'),120));
   el.querySelector('#qx').onclick=()=>{ q.value=''; box.classList.remove('has'); redraw(); q.focus(); };
   nextBtn.onclick=()=>{ if(S.items.length){ S.excluded=[]; S.cur=null; go('confirm'); } };
   bind(); sync();
